@@ -478,7 +478,7 @@ function makeFull(starter, aux, structure, verb, past, hasSuffix, useContraction
       fmt = "! isn't";
     }
     const phrase = fmt.replaceAll("!", starter.word);
-    const vp = conjugate(verb, exception.verb, false, false);
+    const vp = conjugate(verb, exception.verb, false, hasSuffix);
     return [stroke, phrase + " " + vp];
   }
 
@@ -492,9 +492,10 @@ function makeFull(starter, aux, structure, verb, past, hasSuffix, useContraction
   const usingCanTemplate = !!aux.stroke;
   let template = usingCanTemplate ? structure.can : structure.do;
 
-  // jeff-phrasing-contracted middle clitics (will→'ll, would→'d, shall not→shan't).
-  // Question order ("will he") keeps full words; 'll/'d only glue on !* layouts.
-  if (useContractions && usingCanTemplate) {
+  // Middle clitics need a word on their left. Empty starters stay full
+  // ("will go", "would go", "shall not go"): "'ll go" is not a phrase.
+  // Question order ("will he") keeps 'll/'d full. "shan't" is its own word.
+  if (useContractions && usingCanTemplate && starter.word) {
     const gluePos = MIDDLE_CLITIC[can];
     const glueNeg = MIDDLE_CLITIC[cant];
     const canGlue = (glued) =>
@@ -511,18 +512,28 @@ function makeFull(starter, aux, structure, verb, past, hasSuffix, useContraction
     .replace("HAVE", have)
     .replace("CAN'T", cant)
     .replace("CAN", can)
-    .replace("GOING", conjugate(verb, "being", false, false))
-    .replace("GONE", conjugate(verb, "been", false, false))
+    .replace("GOING", conjugate(verb, "being", false, hasSuffix))
+    .replace("GONE", conjugate(verb, "been", false, hasSuffix))
     .replace("GOES", conjugate(verb, starter.form, past, hasSuffix))
-    .replace("GO", conjugate(verb, "be", false, false));
+    .replace("GO", conjugate(verb, "be", false, hasSuffix));
 
-  // Modal + have → 've ("could've", "I'll've", "won't've") when contracted.
+  // Modal + have → 've only where jeff-phrasing-contracted does.
+  // Perfect "have"/"have been" ("won't've gone") contracts with or without a
+  // starter. A bare ending "have" ("he'll've") needs a starter. "will have",
+  // "have to", "just have", and "still have" stay full words.
   if (useContractions && usingCanTemplate) {
     const modalWord = template.includes("CAN'T") ? cant : can;
-    if (VE_AFTER.has(modalWord) && /\bhave\b/.test(s)) {
+    const perfect = template.includes(" have");
+    const bareHave =
+      starter.word && (template === "HE CAN GO" || template === "HE CAN'T GO");
+    if (VE_AFTER.has(modalWord) && (perfect || bareHave)) {
       const esc = modalWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      s = s.replace(new RegExp(`(${esc}) have been\\b`), "$1've been");
-      s = s.replace(new RegExp(`(${esc}) have\\b`), "$1've");
+      if (perfect) {
+        s = s.replace(new RegExp(`(${esc}) have been\\b`), "$1've been");
+        s = s.replace(new RegExp(`(${esc}) have\\b`), "$1've");
+      } else {
+        s = s.replace(new RegExp(`(${esc}) have$`), "$1've");
+      }
     }
   }
 
