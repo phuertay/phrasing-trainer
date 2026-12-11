@@ -606,6 +606,7 @@ function setAll(selector, value) {
   )) {
     el.checked = value;
   }
+  nextPrompt();
 }
 
 function pick(a) {
@@ -634,7 +635,7 @@ function generatePrompt() {
   const simple = ss.length * sp.length > 0;
   const full = fs.length * fa.length * fst.length > 0;
   if (!simple && !full) {
-    return ["", "(No phrases available.)"];
+    return ["", "(No phrases available)"];
   }
   const isFull = simple && full ? coin() : full;
   const useContractions = !!document.querySelector("#c-on:checked");
@@ -656,7 +657,7 @@ function nextPrompt() {
     [hint, prompt] = generatePrompt();
   } while (prompt.includes("*") && tries++ < 100);
   if (prompt.includes("*")) {
-    [hint, prompt] = ["", "(No phrases available.)"];
+    [hint, prompt] = ["", "(No phrases available)"];
   }
   document.querySelector(".hint").innerText = hint;
   document.querySelector(".hint").style.visibility = "hidden";
@@ -669,6 +670,9 @@ function nextPrompt() {
 
 function checkAnswer(input) {
   const answer = document.querySelector(".prompt").innerText;
+  if (answer === "(No phrases available)" || answer === "(No verbs selected.)") {
+    return;
+  }
   if (input.value.trim().toLowerCase() === answer.trim().toLowerCase()) {
     input.value = "";
     score++;
